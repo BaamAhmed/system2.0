@@ -27,7 +27,7 @@ export default function TaskSheet() {
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button icon="checkmark" variant="prominent" tintColor={colors.label} disabled={!title.trim()} accessibilityLabel="Save" onPress={save} />
       </Stack.Toolbar>
-      <TextInput value={title} onChangeText={setTitle} placeholder="Title" placeholderTextColor={colors.tertiary} style={[st.field, st.title]} autoFocus returnKeyType="done" onSubmitEditing={save} accessibilityLabel="Title" />
+      <TextInput value={title} onChangeText={setTitle} placeholder="Title" placeholderTextColor={colors.tertiary} style={[st.field, st.title]} returnKeyType="done" onSubmitEditing={save} accessibilityLabel="Title" />
       <TextInput value={notes} onChangeText={setNotes} placeholder="Notes" placeholderTextColor={colors.tertiary} style={[st.field, st.notes]} multiline accessibilityLabel="Notes" />
       <Text style={st.label}>Tag</Text>
       <View style={{ marginHorizontal: -16 }}>
