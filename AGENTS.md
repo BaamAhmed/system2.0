@@ -39,3 +39,7 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `pnpm expo run:ios` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Design
+
+Designs live in Figma (file `vBPYnRh77705kyWa15sc4Q`, page "v2 — Modern (iOS 27)"). Some mock text is set in **Inter** because the Figma MCP can't render SF Pro. Treat that as a stand-in: all app and widget text uses **SF Pro** (the system font), with SF Pro Rounded for numbers.
