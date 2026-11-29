@@ -180,13 +180,10 @@ export function TagRow({ tags, selected, onSelect, onNew, withNone, fade, inset 
 }) {
   const dark = useColorScheme() === 'dark';
   const base = dark ? fade.dark : fade.light;
-  const [edges, setEdges] = useState({ left: false, right: false });
   const [box, setBox] = useState({ w: 0, content: 0, x: 0 });
-  const update = (next: Partial<typeof box>) => {
-    const b = { ...box, ...next };
-    setBox(b);
-    setEdges({ left: b.x > 2, right: b.x + b.w < b.content - 2 });
-  };
+  // Functional update: layout and content-size events land in the same frame and must not overwrite each other.
+  const update = (next: Partial<typeof box>) => setBox((b) => ({ ...b, ...next }));
+  const edges = { left: box.x > 2, right: box.x + box.w < box.content - 2 };
   const edge = (side: 'left' | 'right') => (
     <View
       pointerEvents="none"

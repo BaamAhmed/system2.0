@@ -52,11 +52,24 @@ export default function Backlog() {
           </View>
         }
         ListEmptyComponent={done.length ? undefined : <Text style={st.empty}>Your backlog is empty. Add anything you might do later.</Text>}
-        ListFooterComponent={done.length ? <View style={{ marginTop: items.length ? 0 : 8 }}>{done.map((t) => <DoneRow key={t.id} task={t} />)}</View> : undefined}
+        ListFooterComponent={
+          done.length ? (
+            <View style={{ marginTop: items.length ? 0 : 8 }}>
+              {done.map((t) => <DoneRow key={t.id} task={t} />)}
+              <Text style={st.footnote}>Completed tasks are hidden after 7 days</Text>
+            </View>
+          ) : undefined
+        }
       />
     </>
   );
 }
+
+// What the composer's background renders as (gradients need concrete colors): Liquid Glass over the page, or colors.surface.
+// shortcut: dark glass color sampled from a device screenshot, light assumed white; re-sample if the glass look changes.
+const GLASS_FILL = { light: '#FFFFFF', dark: '#0B0B0B' };
+const SURFACE_FILL = { light: '#F7F7F9', dark: '#1C1C1E' };
+const glass = isLiquidGlassAvailable();
 
 function QuickAdd({ autoFocus }: { autoFocus: boolean }) {
   const [text, setText] = useState('');
@@ -71,7 +84,7 @@ function QuickAdd({ autoFocus }: { autoFocus: boolean }) {
     setFocused(on);
   };
   return (
-    <GlassView isInteractive style={[st.quick, focused && st.quickOpen, !isLiquidGlassAvailable() && { backgroundColor: colors.surface }]}>
+    <GlassView isInteractive style={[st.quick, focused && st.quickOpen, !glass && { backgroundColor: colors.surface }]}>
       <View style={[st.quickTop, focused && { paddingHorizontal: 18 }]}>
         <TextInput
           value={text}
@@ -93,7 +106,7 @@ function QuickAdd({ autoFocus }: { autoFocus: boolean }) {
       {focused && (
         <View style={st.quickBottom}>
           <View style={{ flex: 1 }}>
-            <TagRow tags={tags} selected={tagId} onSelect={setTagId} onNew={() => router.push('/tag')} fade={{ light: '#FAFAFB', dark: '#1E1E20' }} inset={12} />
+            <TagRow tags={tags} selected={tagId} onSelect={setTagId} onNew={() => router.push('/tag')} fade={glass ? GLASS_FILL : SURFACE_FILL} inset={12} />
           </View>
           <SendButton text={text} onPress={submit} />
         </View>
@@ -136,6 +149,8 @@ function Row({ task, full }: { task: Task; full: boolean }) {
   const focused = taskFocusSeconds(state, task.id);
   const drag = useReorderableDrag();
   const swipe = useRef<SwipeableMethods>(null);
+  // RN's Pressable still fires onPress when the touch ends a swipe, so ignore taps that started a drag.
+  const dragged = useRef(false);
   const run = (fn: () => void) => {
     swipe.current?.close();
     fn();
@@ -146,6 +161,8 @@ function Row({ task, full }: { task: Task; full: boolean }) {
       friction={2}
       rightThreshold={40}
       overshootRight={false}
+      onSwipeableOpenStartDrag={() => (dragged.current = true)}
+      onSwipeableCloseStartDrag={() => (dragged.current = true)}
       renderRightActions={() => (
         <View style={st.actions}>
           {/* Hard block: disabled when all slots are used (the header explains why). */}
@@ -165,7 +182,8 @@ function Row({ task, full }: { task: Task; full: boolean }) {
       )}
     >
       <Pressable
-        onPress={() => router.push({ pathname: '/task', params: { id: task.id } })}
+        onPressIn={() => (dragged.current = false)}
+        onPress={() => !dragged.current && router.push({ pathname: '/task', params: { id: task.id } })}
         onLongPress={drag}
         delayLongPress={250}
         style={st.row}
@@ -215,5 +233,6 @@ const st = StyleSheet.create({
   rowNotes: { flexShrink: 1, fontSize: 15, lineHeight: 19, color: colors.secondary },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
   action: { width: 52, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  footnote: { fontSize: 13, color: colors.tertiary, textAlign: 'center', paddingTop: 18 },
   empty: { fontSize: 15, color: colors.secondary, textAlign: 'center', paddingHorizontal: 40, paddingTop: 60 },
 });
