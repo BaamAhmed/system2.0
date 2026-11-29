@@ -64,11 +64,12 @@ export function HeatGrid({ counts, today, weeks, gap = 3, months = false, dayLab
             <View style={{ flexDirection: 'row', gap, height: 18, paddingLeft: labelW }}>
               {cols.map((days, w) => {
                 const first = days.find((d) => d.endsWith('-01'));
-                // skip the last two columns so a label never runs off the edge
+                // A label is wider than its week column, so it hangs over the next one (absolute, not clipped).
+                // Skip the last two columns so a label never runs off the edge.
                 return (
-                  <Text key={w} numberOfLines={1} style={[s.month, { width: sq, overflow: 'visible' }]}>
-                    {first && w < weeks - 2 ? MONTHS[fromDay(first).getMonth()] : ''}
-                  </Text>
+                  <View key={w} style={{ width: sq }}>
+                    {first && w < weeks - 2 && <Text style={[s.month, { position: 'absolute', width: 40 }]}>{MONTHS[fromDay(first).getMonth()]}</Text>}
+                  </View>
                 );
               })}
             </View>
