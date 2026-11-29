@@ -52,16 +52,16 @@ struct Snapshot: Decodable {
     return Snapshot(
       today: today, openSlots: 1,
       active: [
-        .init(title: "Renew passport photos", scheduledFor: Day.add(today, -2), overdue: true, color: "#FE7802"),
-        .init(title: "Draft Q1 plan", scheduledFor: today, overdue: false, color: "#4FAAFE"),
+        .init(title: "Renew passport photos", scheduledFor: Day.add(today, -2), overdue: true, color: "#FF9500"),
+        .init(title: "Draft Q1 plan", scheduledFor: today, overdue: false, color: "#007AFF"),
       ],
       counts: counts, bestStreak: 14,
       focus: Dictionary(uniqueKeysWithValues: [35, 80, 0, 50, 95, 120, 60, 45, 70, 30, 110, 85, 40, 80].enumerated().map {
         (Day.add(today, $0.offset - 13), Double($0.element * 60))
       }),
       focusTags: [
-        .init(name: "Work", color: "#4FAAFE", seconds: 11400), .init(name: "Reading", color: "#A292FE", seconds: 7500),
-        .init(name: "Errands", color: "#FE7802", seconds: 4500), .init(name: "Home", color: "#4EC14A", seconds: 3000),
+        .init(name: "Work", color: "#007AFF", seconds: 11400), .init(name: "Reading", color: "#AF52DE", seconds: 7500),
+        .init(name: "Errands", color: "#FF9500", seconds: 4500), .init(name: "Home", color: "#34C759", seconds: 3000),
       ])
   }
 }
@@ -92,21 +92,11 @@ enum Day {
     return f.string(from: date(day))
   }
 
-  /// Mirrors dayLabel() in src/domain.ts: "Today", "Tomorrow", "Mon 23", "Dec 4", "Overdue since Thu".
-  static func short(_ day: String, today: String) -> String {
+  /// "Today", a weekday within a week either way ("Thu"), else a short date ("Dec 4"). Overdue is shown by color.
+  static func tiny(_ day: String, today: String) -> String {
     let n = between(today, day)
-    if n < 0 { return "Overdue since " + (n >= -6 ? format(day, "EEE") : format(day, "MMMd")) }
     if n == 0 { return "Today" }
-    if n == 1 { return "Tomorrow" }
-    return n < 7 ? format(day, "EEEd") : format(day, "MMMd")
-  }
-  /// "Overdue since Thursday", "Today", "Tomorrow", "Monday", "Dec 4"
-  static func long(_ day: String, today: String) -> String {
-    let n = between(today, day)
-    if n < 0 { return "Overdue since " + (n >= -6 ? format(day, "EEEE") : format(day, "MMMd")) }
-    if n == 0 { return "Today" }
-    if n == 1 { return "Tomorrow" }
-    return n < 7 ? format(day, "EEEE") : format(day, "MMMd")
+    return abs(n) < 7 ? format(day, "EEE") : format(day, "MMMd")
   }
 }
 

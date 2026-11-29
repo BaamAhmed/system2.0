@@ -11,7 +11,7 @@ struct ActivityWidget: Widget {
     }
     .configurationDisplayName("Activity")
     .description("Tasks you finished, day by day.")
-    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge])
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
   }
 }
 
@@ -47,7 +47,7 @@ struct ActivityView: View {
         Spacer(minLength: 6)
         HeatGrid(counts: counts, today: today, weeks: 20)
       }
-    case .systemLarge:
+    default:  // large
       VStack(alignment: .leading, spacing: 0) {
         HStack(alignment: .top) {
           bigStat("\(streak)", "day streak, best \(max(entry.snapshot.bestStreak, streak))")
@@ -58,24 +58,6 @@ struct ActivityView: View {
         HeatGrid(counts: counts, today: today, weeks: 26, months: true)
         Spacer(minLength: 10)
         weekBars(height: 56)
-      }
-    default:  // extra large (iPad)
-      HStack(spacing: 28) {
-        VStack(alignment: .leading) {
-          bigStat("\(streak)", "day streak")
-          Spacer()
-          bigStat("\(max(entry.snapshot.bestStreak, streak))", "best streak")
-          Spacer()
-          bigStat("\(week.compactMap { $0 }.reduce(0, +))", "this week")
-          Spacer()
-          bigStat("\(total(days: 196))", "in 28 weeks")
-        }
-        .frame(width: 140, alignment: .leading)
-        VStack(spacing: 0) {
-          HeatGrid(counts: counts, today: today, weeks: 28, months: true)
-          Spacer(minLength: 12)
-          weekBars(height: 64)
-        }
       }
     }
   }
