@@ -7,7 +7,7 @@ import {
   active, complete, dueLabel, extendTimer, formatClock, formatDuration, isTimeUp, pauseTimer, resumeTimer, startTimer,
   stopTimer, tagOf, taskFocusSeconds, TIMER_MAX, TIMER_MIN, TIMER_STEP, timerElapsed, timerRemaining, type Task,
 } from './domain';
-import { act, useAppState, useNow, useToday } from './store';
+import { act, getState, useAppState, useNow, useToday } from './store';
 import { rounded } from './theme';
 import { Icon, TagDot } from './ui';
 
@@ -93,17 +93,23 @@ const EXIT_MS = 200;
 
 const formatMinutes = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}`);
 
-/** The floating timer panel: start a timer, or control the running one. */
-export function TimerPanel({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+/** The floating timer panel: start a timer (optionally for `taskId`), or control the running one. */
+export function TimerPanel({ visible, onClose, taskId }: { visible: boolean; onClose: () => void; taskId?: string }) {
   const insets = useSafeAreaInsets();
   const state = useAppState();
   const timer = state.timer;
   const now = useNow(visible && !!timer);
+  // Dismissing a finished timer counts as "Done": it ends and the focused time is saved.
+  const close = () => {
+    const t = getState().timer;
+    if (t && isTimeUp(t)) act((s) => stopTimer(s));
+    onClose();
+  };
   // Swipe up to dismiss (vertical drags only, so the ruler keeps horizontal scrolling).
   const swipe = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_, g) => g.dy < -10 && Math.abs(g.dy) > Math.abs(g.dx),
-      onPanResponderRelease: (_, g) => g.dy < -30 && onClose(),
+      onPanResponderRelease: (_, g) => g.dy < -30 && close(),
     }),
   ).current;
   // Keep the Modal up until the exit animation has played.
@@ -115,10 +121,10 @@ export function TimerPanel({ visible, onClose }: { visible: boolean; onClose: ()
   }, [visible]);
 
   return (
-    <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={mounted} transparent animationType="none" onRequestClose={close} statusBarTranslucent>
       {visible && (
-        <Animated.View entering={FadeIn.duration(ENTER_MS)} exiting={FadeOut.duration(EXIT_MS)} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.18)' }]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close timer" />
+        <Animated.View entering={FadeIn.duration(ENTER_MS)} exiting={FadeOut.duration(EXIT_MS)} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)' }]}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close timer" />
         </Animated.View>
       )}
       {visible && (
@@ -130,7 +136,7 @@ export function TimerPanel({ visible, onClose }: { visible: boolean; onClose: ()
         >
           {/* Digits only roll when they change, not as the panel arrives. */}
           <LayoutAnimationConfig skipEntering>
-            {!timer ? <StartPanel /> : isTimeUp(timer, now) ? <DonePanel now={now} onClose={onClose} /> : <RunningPanel now={now} />}
+            {!timer ? <StartPanel taskId={taskId} /> : isTimeUp(timer, now) ? <DonePanel now={now} onClose={onClose} /> : <RunningPanel now={now} />}
           </LayoutAnimationConfig>
         </Animated.View>
       )}
@@ -138,10 +144,10 @@ export function TimerPanel({ visible, onClose }: { visible: boolean; onClose: ()
   );
 }
 
-function StartPanel() {
+function StartPanel({ taskId: initial }: { taskId?: string }) {
   const state = useAppState();
   const tasks = active(state);
-  const [taskId, setTaskId] = useState(tasks[0]?.id);
+  const [taskId, setTaskId] = useState(initial ?? tasks[0]?.id);
   const [minutes, setMinutes] = useState(30);
   if (!tasks.length) return <Text style={[st.sec, { paddingVertical: 12 }]}>Schedule a task on Focus to start a timer.</Text>;
 
@@ -247,9 +253,9 @@ function DonePanel({ now, onClose }: { now: Date; onClose: () => void }) {
   useEffect(() => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }, []);
-  const finish = (markDone: boolean) => {
-    act((s) => (markDone ? complete(s, task.id, now) : stopTimer(s, now)));
-    if (markDone) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  const markComplete = () => {
+    act((s) => complete(s, task.id, now));
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     onClose();
   };
   return (
@@ -263,15 +269,12 @@ function DonePanel({ now, onClose }: { now: Date; onClose: () => void }) {
         {formatDuration(t.plannedSec)} focused, {formatDuration(taskFocusSeconds(state, task.id, now))} on this task so far
       </Text>
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
-        <Pressable onPress={() => finish(true)} style={[st.primary, { flex: 1.4 }]} accessibilityRole="button">
+        <Pressable onPress={markComplete} style={[st.primary, { flex: 1 }]} accessibilityRole="button">
           <Icon name="checkmark" size={15} color="#000" />
           <Text style={st.primaryText}>Mark complete</Text>
         </Pressable>
         <Pressable onPress={() => act((s) => extendTimer(s, 10, now))} style={[st.secondary, { flex: 1 }]} accessibilityRole="button">
           <Text style={st.secondaryText}>+10 min</Text>
-        </Pressable>
-        <Pressable onPress={() => finish(false)} style={[st.secondary, { flex: 0.8 }]} accessibilityRole="button">
-          <Text style={st.secondaryText}>Done</Text>
         </Pressable>
       </View>
     </View>

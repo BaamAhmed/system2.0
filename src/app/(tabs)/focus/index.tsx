@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
+import { Link, router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { active, addDays, complete, dayLabel, fromDay, isOverdue, MAX_ACTIVE, tagOf, formatClock, formatDuration, taskFocusSeconds, timerRemaining, unschedule, type Task } from '../../../domain';
+import { active, addDays, complete, dayLabel, fromDay, isOverdue, isTimeUp, MAX_ACTIVE, tagOf, formatClock, formatDuration, taskFocusSeconds, timerRemaining, unschedule, type Task } from '../../../domain';
 import { act, useAppState, useNow, useToday } from '../../../store';
 import { TimerPanel } from '../../../timer';
 import { colors, rounded } from '../../../theme';
@@ -20,22 +20,35 @@ export default function Focus() {
   const overdue = tasks.filter((t) => isOverdue(t, today)).length;
   const now = useNow(!!state.timer);
   const [timerOpen, setTimerOpen] = useState(false);
+  const [timerTask, setTimerTask] = useState<string>(); // preselected in the start panel
+  const openTimerPanel = (taskId?: string) => {
+    setTimerTask(taskId);
+    setTimerOpen(true);
+  };
   // Tapping the Live Activity opens system2://focus?timer=1
   const { timer: openTimer } = useLocalSearchParams<{ timer?: string }>();
   useEffect(() => {
     if (openTimer) setTimerOpen(true);
   }, [openTimer]);
+  // A finished timer waits on Focus until it's dismissed, so show it whenever Focus is on screen.
+  const isFocused = useIsFocused();
+  const showDone = isFocused && !!state.timer && isTimeUp(state.timer, now);
+  const [shownDone, setShownDone] = useState(false); // false, so a finished timer opens on first render too
+  if (showDone !== shownDone) {
+    setShownDone(showDone);
+    if (showDone) setTimerOpen(true);
+  }
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: colors.bg }} contentContainerStyle={st.content}>
       <Stack.Screen options={{ title: 'Focus' }} />
-      <TimerPanel visible={timerOpen} onClose={() => setTimerOpen(false)} />
+      <TimerPanel visible={timerOpen} onClose={() => setTimerOpen(false)} taskId={timerTask} />
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
           icon="timer"
           tintColor={state.timer ? colors.red : undefined}
           accessibilityLabel={state.timer ? 'Focus timer' : 'Start a focus timer'}
-          onPress={() => setTimerOpen(true)}
+          onPress={() => openTimerPanel()}
         >
           {state.timer ? formatClock(timerRemaining(state.timer, now)) : undefined}
         </Stack.Toolbar.Button>
@@ -48,7 +61,7 @@ export default function Focus() {
       </View>
 
       <View style={{ gap: 10, marginTop: 20 }}>
-        {tasks.map((t) => <SlotCard key={t.id} task={t} today={today} now={now} />)}
+        {tasks.map((t) => <SlotCard key={t.id} task={t} today={today} now={now} onStartTimer={() => openTimerPanel(t.id)} />)}
         {Array.from({ length: MAX_ACTIVE - tasks.length }, (_, i) => (
           <View key={i} style={st.openSlot}>
             <Text style={st.when}>Open slot</Text>
@@ -63,7 +76,7 @@ export default function Focus() {
   );
 }
 
-function SlotCard({ task, today, now }: { task: Task; today: string; now: Date }) {
+function SlotCard({ task, today, now, onStartTimer }: { task: Task; today: string; now: Date; onStartTimer: () => void }) {
   const overdue = isOverdue(task, today);
   const state = useAppState();
   const tag = tagOf(state, task);
@@ -96,6 +109,7 @@ function SlotCard({ task, today, now }: { task: Task; today: string; now: Date }
         </Pressable>
       </Link.Trigger>
       <Link.Menu>
+        {!state.timer && <Link.MenuAction title="Start timer" icon="timer" onPress={onStartTimer} />}
         <Link.MenuAction title="Mark complete" icon="checkmark.circle" onPress={() => completeTask(task.id)} />
         <Link.MenuAction title="Reschedule" icon="calendar" onPress={() => openSchedule(task.id)} />
         <Link.MenuAction title="Move to backlog" icon="tray.and.arrow.down" onPress={() => act((s) => unschedule(s, task.id))} />
