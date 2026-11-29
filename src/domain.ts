@@ -41,11 +41,14 @@ export const FULL_MESSAGE = '3 of 3 slots used: finish or unschedule a task firs
 
 export const initialState: State = { tasks: [], tags: [], sessions: [], timer: null, horizonDays: 7 };
 
-/** 24 evenly bright hues (OKLCH L≈0.72). Red is left out: it means overdue and drives the heatmap. */
+/**
+ * 18 clearly different tag colors, shown 6 per row. Red is left out: it means overdue and drives the heatmap.
+ * Tags keep whatever color they were saved with, so older palette colors stay valid.
+ */
 export const TAG_COLORS = [
-  '#FE7802', '#EA8A0A', '#D99605', '#C89F07', '#B6A708', '#A0B00F', '#7DBA0C', '#4EC14A',
-  '#02C375', '#0CC096', '#14BEAB', '#07BCBD', '#12B9CE', '#17B6DF', '#01B1F7', '#4FAAFE',
-  '#73A3FD', '#8B9BFF', '#A292FE', '#B986FE', '#D17AF4', '#E273DF', '#F16DC6', '#FC69AB',
+  '#FF9500', '#FFCC00', '#A6D22B', '#34C759', '#00C7BE', '#32ADE6', // orange yellow lime green mint cyan
+  '#007AFF', '#5856D6', '#AF52DE', '#E05FD0', '#FF7AA8', '#A2845E', // blue indigo purple magenta pink brown
+  '#F0B88A', '#7A8B3A', '#2E8B7A', '#7FA7D9', '#B39DDB', '#8E8E93', // peach olive pine steel lavender gray
 ];
 
 // ---------- days ('YYYY-MM-DD', local time) ----------

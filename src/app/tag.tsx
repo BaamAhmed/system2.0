@@ -70,8 +70,8 @@ const st = StyleSheet.create({
   nameField: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 56, borderRadius: 20, paddingHorizontal: 18, backgroundColor: colors.surface },
   nameInput: { flex: 1, fontSize: 20, fontWeight: '600', color: colors.label },
   label: { fontSize: 15, fontWeight: '600', color: colors.label, marginTop: 24, marginBottom: 10, marginLeft: 6 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8, padding: 12, borderRadius: 24, backgroundColor: colors.surface },
-  swatchRing: { width: '16.66%', aspectRatio: 1, maxWidth: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24, borderWidth: 2.5, borderColor: 'transparent' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, padding: 12, borderRadius: 24, backgroundColor: colors.surface },
+  swatchRing: { width: '16.66%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 2.5, borderColor: 'transparent' }, // exactly 6 per row
   swatch: { width: 38, height: 38, borderRadius: 19 },
   delete: { marginTop: 24, height: 52, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
 });
